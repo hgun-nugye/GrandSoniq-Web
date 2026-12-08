@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 308" width="1200" height="308" role="img" aria-labelledby="title description">
+  <title id="title">GrandSoniq Web</title>
+  <desc id="description">Trang quản trị GrandSoniq, với logo ứng dụng xanh chanh và hình sóng âm trên nền tối.</desc>
+  <defs>
+    <clipPath id="frame"><rect width="1200" height="308" rx="26"/></clipPath>
+    <linearGradient id="base" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#111514"/>
+      <stop offset="1" stop-color="#1c271c"/>
+    </linearGradient>
+    <radialGradient id="light" cx=".79" cy=".52" r=".45">
+      <stop stop-color="#617440" stop-opacity=".65"/>
+      <stop offset="1" stop-color="#293821" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="27" height="27" patternUnits="userSpaceOnUse">
+      <path d="M27 0H0V27" fill="none" stroke="#c6de94" stroke-opacity=".13"/>
+    </pattern>
+    <linearGradient id="fade" x2="1" y2="0" gradientUnits="objectBoundingBox">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".33" stop-color="white"/>
+      <stop offset="1" stop-color="white"/>
+    </linearGradient>
+    <mask id="grid-fade">
+      <rect x="528" width="672" height="308" fill="url(#fade)"/>
+    </mask>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="308" fill="#1b211e"/>
+    <rect width="1200" height="308" fill="url(#base)" opacity=".76"/>
+    <rect width="1200" height="308" fill="url(#light)" opacity=".50"/>
+    <rect x="528" width="672" height="308" fill="url(#grid)" mask="url(#grid-fade)"/>
+    <circle cx="949" cy="154" r="191" fill="none" stroke="#bad182" stroke-opacity=".21"/>
+    <circle cx="949" cy="154" r="154" fill="none" stroke="#bad182" stroke-opacity=".26"/>
+    <circle cx="949" cy="154" r="117" fill="#273522" fill-opacity=".58" stroke="#bad182" stroke-opacity=".32"/>
+    <path d="M705 154h487" stroke="#e0f6ad" stroke-opacity=".26" stroke-dasharray="4 7"/>
+    <g fill="none" stroke="#d6f47f" stroke-opacity=".93" stroke-linecap="round" stroke-width="8">
+      <path d="M774 148v12m22-20v28m22-38v48m22-58v68m22-52v36m22-64v92m22-120v148m22-102v56m22-119v182m22-128v74m22-94v114m22-80v46m22-89v132m22-91v50m22-59v68m22-41v14m22-24v34"/>
+    </g>
+    <circle cx="949" cy="37" r="3.5" fill="#dfff73"/>
+    <circle cx="795" cy="154" r="3.5" fill="#dfff73" fill-opacity=".74"/>
+    <circle cx="1066" cy="154" r="3.5" fill="#dfff73" fill-opacity=".74"/>
+    <g transform="translate(64 50) scale(.19)">
+      <rect width="305" height="305" rx="68" fill="#0c0e0d"/>
+      <path fill="#d6f47f" transform="translate(152.5 152.5) scale(1.18) translate(-152.5 -152.5)" d="M218.09,166.50 C215.03,165.89 211.66,166.20 208.50,166.19 C203.17,166.19 197.83,166.18 192.50,166.18 C188.79,166.18 184.38,165.52 181.00,167.37 C173.84,171.29 173.74,183.67 164.00,183.58 C159.48,183.54 156.95,179.99 154.92,176.50 C152.57,172.48 150.41,168.24 147.63,164.50 C145.86,162.11 144.00,160.07 141.00,159.28 C134.54,157.56 130.75,164.16 126.00,167.10 C119.95,170.84 112.31,169.57 105.50,169.61 C102.25,169.63 98.66,170.06 96.00,167.79 C92.02,164.39 93.43,158.04 98.00,156.04 C99.73,155.28 101.66,155.42 103.50,155.42 C106.16,155.43 108.84,155.47 111.50,155.38 C113.39,155.31 114.97,154.69 116.50,153.62 C118.97,151.89 120.46,149.08 122.00,146.57 C123.97,143.35 126.07,140.20 128.07,137.00 C130.22,133.57 132.79,130.73 137.00,130.06 C145.00,128.81 148.41,137.39 151.47,143.00 C152.83,145.51 154.24,148.00 155.63,150.50 C157.39,153.67 159.43,157.44 163.50,157.75 C167.06,158.02 169.31,155.73 171.50,153.26 C174.32,150.08 177.14,146.47 181.50,145.50 C186.36,144.41 192.03,145.16 197.00,145.16 C207.00,145.15 217.00,145.17 227.00,145.15 C232.80,145.13 239.30,144.28 243.23,149.50 C246.11,153.34 246.05,158.43 245.77,163.00 C245.21,172.11 243.62,180.81 240.82,189.50 C238.24,197.53 234.05,205.15 229.17,212.00 C222.73,221.02 214.56,228.55 205.23,234.50 C196.37,240.16 186.27,244.10 176.00,246.32 C157.67,250.29 138.58,249.22 121.00,242.57 C76.81,225.85 48.69,175.14 59.94,129.00 C64.19,111.59 73.46,94.83 86.50,82.44 C111.23,58.93 147.92,48.65 181.00,58.29 C194.26,62.16 206.82,68.91 216.83,78.50 C220.40,81.93 224.50,85.73 226.21,90.50 C229.89,100.78 219.68,110.56 209.50,107.64 C205.30,106.43 202.91,103.43 200.00,100.44 C197.38,97.76 194.56,95.32 191.50,93.15 C177.73,83.41 160.07,79.80 143.50,82.35 C110.35,87.46 84.39,118.09 83.91,151.50 C83.83,157.07 84.74,162.62 86.12,168.00 C88.19,176.09 92.36,183.68 97.06,190.50 C110.71,210.32 133.39,224.00 158.00,222.13 C180.62,220.40 202.20,208.94 212.39,188.00 C215.45,181.71 218.91,173.52 218.09,166.50 Z"/>
+    </g>
+    <text x="64" y="190" fill="#f4f5f1" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="75" font-weight="700" letter-spacing="-3">GrandSoniq <tspan fill="#dfff73">Web</tspan></text>
+    <text x="66" y="230" fill="#b8bfb8" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="23" font-weight="500">Trang quản trị cho ứng dụng nghe nhạc GrandSoniq</text>
+    <rect x=".5" y=".5" width="1199" height="307" rx="25.5" fill="none" stroke="#526047"/>
+  </g>
+</svg>
