@@ -1,84 +1,175 @@
-<h1 align="center">
-  <img src=".github/assets/grandsoniq-web.svg" alt="GrandSoniq Web · Trang quản trị" width="1200">
-</h1>
+# GrandSoniq Web (SPA)
 
-<p align="center">
-  <a href="#phạm-vi-quản-trị">Phạm vi</a> ·
-  <a href="#quy-trình-vận-hành">Quy trình</a> ·
-  <a href="#kiến-trúc">Kiến trúc</a> ·
-  <a href="#phát-triển">Phát triển</a>
-</p>
+Ứng dụng web **Single Page Application (SPA)** xây dựng bằng **React 19 + TypeScript + Vite 6**, tái hiện trọn vẹn giao diện và luồng tương tác của bản demo **GrandSoniq**:
 
-GrandSoniq Web là bảng điều khiển dành cho đội ngũ vận hành ứng dụng nghe nhạc GrandSoniq. Admin quản lý quyền nghe và trạng thái tài khoản. Editor kiểm duyệt nội dung và quyết định banner, playlist nổi bật, bảng xếp hạng nào xuất hiện trên Android.
+1. **Trang khám phá công khai (`#index`)**: Hero carousel toàn màn hình với ảnh sân khấu, thanh tìm kiếm pill, tab *Đang thịnh hành / Mới phát hành*, dải bìa nhạc cuộn ngang, trình phát nghe thử dạng **sóng âm Canvas (`WaveDeck`)**, khu vực *Playlist chọn lọc*, *Nghệ sĩ nổi bật*, *Album mới*, modal hồ sơ nghệ sĩ/album và footer có biểu tượng sóng âm chuyển động.
+2. **Không gian làm việc đa vai trò (`#<role>/<page>`)**: Giao diện nền xanh ngọc chuyển sắc tối, topbar kính mờ kèm tìm kiếm nhanh `Ctrl+K`, bộ chuyển nhanh **9 vai trò**, sidebar phân nhóm với icon badge màu, biểu đồ lượt nghe **Canvas Bezier** tương tác + xuất CSV, thẻ phát hành màu pastel mặt nạ ảnh, 3 bảng xếp hạng gradient và **Mini Player đĩa quay Vinyl** (ẩn với Admin & tài khoản bị khóa).
 
-> [!NOTE]
-> Dự án đang ở giai đoạn thiết kế. Repository hiện chứa tài liệu định hướng cho frontend quản trị.
+---
 
-## Phạm vi quản trị
-
-| Màn hình | Công việc chính | Quyền |
-| --- | --- | --- |
-| **Tổng quan** | Xem lượt nghe, nội dung chờ duyệt, báo cáo đang mở và thao tác gần đây | Admin, Editor |
-| **Người dùng** | Tìm theo tên, email hoặc UID. Xem gói hiệu lực và vai trò. Khóa hoặc mở khóa tài khoản, kèm lý do | Admin |
-| **Kiểm duyệt** | Xem hàng đợi báo cáo và nội dung gửi duyệt. Duyệt, từ chối hoặc gỡ bài hát, playlist và bình luận | Admin, Editor |
-| **Biên tập** | Sắp thứ tự banner và playlist nổi bật. Chọn xếp hạng tự động theo lượt nghe hoặc theo thứ tự biên tập | Admin, Editor |
-| **Gói và hạn mức** | Chỉnh thời lượng nghe thử, lượt bỏ qua, lượt tạo playlist bằng AI và chất lượng âm thanh được phép | Admin |
-| **Nhật ký** | Lọc theo người thực hiện, đối tượng và thời điểm. Xem lý do cùng giá trị trước và sau khi thay đổi | Admin |
-
-**Gói nghe** như Free và Premium quy định tính năng trên ứng dụng. **Vai trò quản trị** như Admin và Editor quy định thao tác trên web.
-
-## Quy trình vận hành
-
-### Xử lý báo cáo vi phạm
-
-Editor mở báo cáo, kiểm tra nội dung đích và ghi lý do xử lý. Khi chọn **Gỡ nội dung**, backend cập nhật quyết định kiểm duyệt, kết quả báo cáo và nhật ký trong cùng giao dịch. Android áp dụng trạng thái kiểm duyệt khi hiển thị catalog và mở nội dung từ liên kết chia sẻ.
-
-### Xuất bản nội dung lên Android
-
-Editor chọn banner, playlist hoặc thứ tự xếp hạng, lưu bản nháp và xem trước. Khi chọn **Xuất bản**, server kiểm tra các nội dung được tham chiếu rồi phát hành một phiên bản mới. Android đọc bản đã xuất bản sau khi đồng bộ. Thao tác xuất bản lưu lại người thực hiện và thời điểm.
-
-## Kiến trúc
-
-**React + TypeScript + Vite** cho frontend. **Firebase Authentication, Cloud Functions và Cloud Firestore** cho xác thực, xử lý nghiệp vụ và dữ liệu. Web dự kiến triển khai trên Firebase Hosting và dùng chung backend với GrandSoniq Android.
-
-```mermaid
-flowchart LR
-    Web["Web quản trị"] -->|"Đăng nhập"| Auth["Firebase Authentication"]
-    Web -->|"Yêu cầu quản trị"| Functions["Cloud Functions"]
-    Functions -->|"Thay đổi và audit log"| Firestore["Cloud Firestore"]
-    Firestore -->|"Catalog, nội dung xuất bản, hạn mức"| Android["GrandSoniq Android"]
-```
-
-| Tận dụng từ GrandSoniq | Phần tích hợp cho web |
-| --- | --- |
-| `setAccountRoleAndTier` | Tra cứu tài khoản và thực hiện khóa/mở khóa từ màn hình Người dùng |
-| `reviewCatalogSubmission` và `content_reports` | Hàng đợi kiểm duyệt, chi tiết báo cáo và xử lý đồng thời báo cáo với nội dung đích |
-| `updateTierQuotaConfig` và `app_config/listening_tiers` | Biểu mẫu chỉnh hạn mức và xem lại thay đổi trước khi lưu. Android đã có luồng đọc cấu hình này |
-| `home_banners` và dữ liệu playlist, bài hát | Bản nháp biên tập, API xuất bản và luồng đọc phiên bản đã phát hành trên Android |
-| `audit_logs` | Tra cứu nhật ký xuyên suốt các phân hệ. Ghi nhận danh tính từ phiên Firebase và dữ liệu thay đổi tại server |
-
-## Phát triển
-
-<details>
-<summary><strong>Cấu trúc frontend dự kiến</strong></summary>
+## Cấu trúc thư mục dự án
 
 ```text
-src/
-├── app/          # Điều hướng, bố cục và cấu hình ứng dụng
-├── auth/         # Phiên đăng nhập và quyền truy cập
-├── components/   # Bảng, bộ lọc và hộp thoại dùng chung
-├── features/     # Màn hình và API theo từng nghiệp vụ
-├── lib/          # Firebase SDK và lớp gọi Cloud Functions
-└── styles/       # Token màu, chữ và khoảng cách
+GrandSoniq-Web/
+├── index.html                        # Trang HTML gốc, tiêu đề & favicon logo GrandSoniq
+├── package.json                      # Scripts (dev, build, preview, typecheck) & dependencies
+├── tsconfig.json                     # Cấu hình TypeScript (strict mode, alias @/*)
+├── vite.config.ts                    # Cấu hình Vite + React plugin + alias @ -> src
+├── .env.example                      # Biến môi trường mẫu cho kết nối Firebase sau này
+├── public/
+│   ├── favicon.svg                   # Favicon SVG dự phòng
+│   └── assets/                       # Tài nguyên ảnh & font tĩnh (đã tách khỏi HTML demo)
+│       ├── logo.png                  # Logo GrandSoniq
+│       ├── concert.jpg               # Ảnh nền hero slide 1 & spotlight
+│       ├── gig.jpg                   # Ảnh nền hero slide 2 & biểu đồ lượt nghe
+│       ├── city.jpg                  # Ảnh nền hero slide 3 & spotlight nhà phát hành
+│       ├── covers.jpg                # Sprite 3×2 ảnh bìa bài hát/playlist
+│       ├── land.jpg                  # Sprite 2×2 ảnh bìa mở rộng
+│       ├── faces.jpg                 # Sprite 3×2 ảnh đại diện nghệ sĩ
+│       └── fonts/                    # Font biến thiên Inter (vietnamese, latin-ext, latin)
+│           ├── inter-vietnamese.woff2
+│           ├── inter-latin-ext.woff2
+│           └── inter-latin.woff2
+└── src/
+    ├── main.tsx                      # Điểm khởi chạy React & nạp hệ thống CSS
+    ├── vite-env.d.ts                 # Khai báo kiểu cho Vite client
+    ├── styles/                       # Hệ thống giao diện CSS tách module
+    │   ├── tokens.css                # @font-face Inter, biến màu, sprite vars, modal/form/toast
+    │   ├── intro.css                 # Toàn bộ style cho trang khám phá công khai (#intro)
+    │   └── console.css               # Toàn bộ style cho không gian đa vai trò (#console-app)
+    ├── app/                          # Khung ứng dụng, layout & điều hướng tổng
+    │   ├── App.tsx                   # Gắn Providers & chuyển đổi giữa Intro / Console
+    │   ├── ConsoleLayout.tsx         # Topbar, Sidebar rail, Mini Player, Global dialogs & routes
+    │   ├── config.ts                 # Thông tin cấu hình ứng dụng (tên, version, store key)
+    │   └── routes.ts                 # Re-export định nghĩa vai trò, trang & điều hướng
+    ├── auth/                         # Phân quyền RBAC & ngữ cảnh tài khoản
+    │   ├── permissions.ts            # 9 vai trò, 22 trang, menu theo vai trò, accessSummary & checkPerm
+    │   ├── AuthContext.tsx           # Quản lý route hash (#<role>/<page>), lịch sử Back/Forward & filter
+    │   └── AccessModal.tsx           # Hộp thoại chọn tài khoản trải nghiệm (#access)
+    ├── lib/                          # Dữ liệu mẫu, âm thanh & lưu trữ trình duyệt
+    │   ├── types.ts                  # Kiểu dữ liệu TypeScript cho toàn bộ thực thể
+    │   ├── format.ts                 # Hàm tiện ích (chuẩn hóa tiếng Việt, số, ngày, giờ, status labels)
+    │   ├── mediaDb.ts                # Tổng hợp nhạc WAV mẫu (sampleWave) & lưu tệp bằng IndexedDB
+    │   ├── demoStore.tsx             # Kho dữ liệu demo (localStorage), audit log & toàn bộ mutations
+    │   ├── audioContext.tsx          # Engine âm thanh hợp nhất (Intro WaveDeck & Console Mini Player)
+    │   └── firebase.ts               # Khung sẵn sàng kết nối Firebase SDK khi triển khai backend
+    ├── components/                   # Thành phần UI dùng chung
+    │   ├── Icons.tsx                 # Bộ icon SVG đồng nhất theo thiết kế GrandSoniq
+    │   ├── Artwork.tsx               # Hiển thị ảnh bìa/avatar từ sprite hoặc ảnh tải lên + nút play hover
+    │   ├── StatusTag.tsx             # Tag trạng thái, TierPill, EmptyState, PageHeader, SectionBlock
+    │   ├── DataTable.tsx             # Bảng responsive, FilterTabs, SearchField, PeriodPicker
+    │   ├── PerformanceChart.tsx      # Biểu đồ đường cong Bezier tương tác (Canvas) + xuất CSV
+    │   ├── DialogModal.tsx           # Wrapper <dialog> chuẩn truy cập (Esc, click backdrop) + InfoList
+    │   └── Toast.tsx                 # Thông báo nổi toàn cục
+    └── features/                     # Các màn hình nghiệp vụ tách theo module
+        ├── intro/                    # Trang khám phá công khai
+        │   ├── IntroPage.tsx         # Carousel hero, tìm kiếm, dải bài hát, playlist, nghệ sĩ, album
+        │   ├── WaveDeck.tsx          # Thanh nghe thử dạng sóng âm Canvas ở cuối trang Intro
+        │   ├── MusicProfileModal.tsx # Hộp thoại hồ sơ nghệ sĩ / album kèm danh sách bài phát được
+        │   └── IntroFooter.tsx       # Footer có SVG sóng âm chuyển động & dialog giới thiệu/điều khoản
+        ├── overview/                 # Trang tổng quan thích ứng theo từng vai trò
+        │   ├── OverviewPage.tsx      # Trang chủ Admin, Publisher, Artist, Editor, Listener & Locked
+        │   └── StudioBlocks.tsx      # MediaHero, SpotlightCard, ReleaseStrip, TopSongsCard, PeopleRank, StatusPanel
+        ├── catalog/                  # Kho nhạc, kiểm duyệt & bản phát hành
+        │   ├── TracksPage.tsx        # Danh sách dùng cho releases, review và catalog
+        │   ├── TopChartsPage.tsx     # Bảng xếp hạng lượt nghe theo kỳ (7/28/90 ngày)
+        │   ├── TrackDetailModal.tsx  # Chi tiết bài hát/album, phát thử, duyệt/từ chối/gỡ & yêu thích
+        │   └── ReleaseFormModal.tsx  # Tạo/sửa bài hát/album kèm upload ảnh & audio vào IndexedDB
+        ├── users/                    # Người dùng, đơn vị phát hành & nghệ sĩ
+        │   ├── UsersPage.tsx         # Quản lý tài khoản, vai trò & khóa/mở khóa
+        │   ├── PublishersPage.tsx    # Danh sách nhà phát hành (Admin) & thông tin đơn vị (Publisher)
+        │   └── ArtistsPage.tsx       # Thư mục nghệ sĩ (Editor) & hồ sơ nghệ sĩ (Artist)
+        ├── moderation/               # Kiểm duyệt phản hồi & yêu cầu chỉnh sửa
+        │   ├── ReportsPage.tsx       # Xử lý báo cáo vi phạm / lỗi ứng dụng / góp ý
+        │   └── ArtistReportsPage.tsx # Nghệ sĩ gửi & nhà phát hành phản hồi yêu cầu sửa bài hát
+        ├── editorial/                # Biên tập nội dung trang khám phá
+        │   ├── CurationPage.tsx      # Chọn playlist tiêu điểm, biên tập & sắp xếp BXH
+        │   └── BannersPage.tsx       # Tạo, ẩn/hiện & xóa banner trang chủ
+        ├── tiers/                    # Chính sách gói & doanh thu
+        │   ├── TiersPage.tsx         # Chỉnh sửa hạn mức Khách / Free / Premium
+        │   └── OrdersPage.tsx        # Danh sách & chi tiết giao dịch Premium
+        ├── system/                   # Quản trị hệ thống & nhật ký
+        │   ├── GenresPage.tsx        # Quản lý thể loại (chặn xóa khi còn bài hát tham chiếu)
+        │   ├── RoomsPage.tsx         # Phòng nghe chung Live Jam (tạo / đóng / khóa chủ phòng)
+        │   ├── ExportsPage.tsx       # Nhật ký xuất dữ liệu cá nhân ẩn danh
+        │   └── AuditPage.tsx         # Nhật ký hoạt động toàn hệ thống
+        └── listener/                 # Thư viện & cài đặt cá nhân
+            ├── LibraryPage.tsx       # Playlist cá nhân & danh sách bài hát yêu thích
+            └── SettingsPage.tsx      # Hồ sơ, mật khẩu, xuất JSON, chất lượng, EQ, Crossfade & đĩa quay
 ```
 
-</details>
+---
 
-**Các mốc triển khai**
+## Giải thích nhanh vai trò từng thư mục
 
-1. Tạo frontend và xác thực. Xác minh Admin, Editor và tài khoản người nghe có đúng quyền.
-2. Nối quản lý người dùng, hạn mức và nhật ký với backend GrandSoniq.
-3. Nối kiểm duyệt và xuất bản với Android. Kiểm tra mỗi thay đổi từ web đến trạng thái hiển thị trong app.
-4. Kiểm thử trên môi trường phát triển trước khi triển khai Hosting.
+| Thư mục | Vai trò chính |
+| --- | --- |
+| `public/assets/` | Chứa ảnh sân khấu, sprite ảnh bìa/nghệ sĩ, logo và bộ font Inter bản địa hóa để Vite phục vụ trực tiếp với tốc độ cao. |
+| `src/styles/` | Tách riêng design tokens, style trang khám phá công khai và style không gian đa vai trò để dễ bảo trì. |
+| `src/app/` | Tổ chức khung SPA, shell topbar/sidebar/mini-player và kết nối các trang nghiệp vụ theo route hash. |
+| `src/auth/` | Định nghĩa ma trận quyền của 9 vai trò, quản lý điều hướng kèm lịch sử duyệt trang và modal đăng nhập trải nghiệm. |
+| `src/lib/` | Lưu trữ dữ liệu mẫu (`localStorage` + `IndexedDB`), bộ sinh âm thanh WAV trực tiếp trên trình duyệt và ngữ cảnh phát nhạc. |
+| `src/components/` | Các khối giao diện dùng chung (icon SVG, artwork sprite, bảng dữ liệu, biểu đồ Canvas, modal dialog, toast). |
+| `src/features/` | Các nhóm chức năng độc lập theo miền nghiệp vụ (`intro`, `overview`, `catalog`, `users`, `moderation`, `editorial`, `tiers`, `system`, `listener`). |
 
-**Đóng góp** · Trong pull request, nêu nghiệp vụ thay đổi, cách kiểm tra và vai trò đã dùng. Đính kèm ảnh nếu thay đổi giao diện. Với luồng tác động đến Android, mô tả kết quả trên cả web và ứng dụng.
+---
+
+## Hướng dẫn cài đặt và chạy demo
+
+### Yêu cầu
+- **Node.js** phiên bản 18+ (khuyến nghị 20 hoặc 22/24)
+- **npm** đi kèm Node.js
+
+### Các bước chạy
+
+1. Mở terminal tại thư mục dự án:
+   ```powershell
+   cd G:\H\STUDY\TTNGANH\GrandSoniq-Web
+   ```
+2. Cài đặt thư viện (nếu chưa cài):
+   ```powershell
+   npm install
+   ```
+3. Chạy máy chủ phát triển:
+   ```powershell
+   npm run dev
+   ```
+4. Mở URL hiển thị trên terminal (thường là `http://localhost:5173`).
+
+### Các lệnh kiểm tra & đóng gói
+
+```powershell
+# Kiểm tra kiểu TypeScript nghiêm ngặt
+npm run typecheck
+
+# Build bản production vào thư mục dist/
+npm run build
+
+# Xem thử bản build production
+npm run preview
+```
+
+---
+
+## 9 vai trò trải nghiệm có sẵn
+
+Nhấn nút **Đăng nhập** trên trang khám phá `#index` hoặc dùng **bộ chuyển vai trò màu lime** trên topbar để chuyển đổi tức thì:
+
+| Vai trò | Route | Điểm nổi bật |
+| --- | --- | --- |
+| Khách | `#guest/home` | Nghe thử 30s, khám phá trang chủ & BXH công khai |
+| Người nghe · Free | `#free/home` | Nghe 128 kbps, giới hạn skip/ngày, thư viện cá nhân, tham gia phòng nghe |
+| Người nghe · Premium | `#premium/home` | Lossless, tạo phòng nghe chung, AI Playlist & cài đặt âm thanh đầy đủ |
+| Nghệ sĩ | `#artist/home` | Studio nghệ sĩ, đăng bài hát/album (lưu ảnh & audio thật vào IndexedDB), gửi yêu cầu sửa |
+| Nhà phát hành | `#publisher/home` | Tổng quan đơn vị, gửi kiểm duyệt, phản hồi yêu cầu chỉnh sửa từ nghệ sĩ |
+| Biên tập viên | `#editor/home` | Kiểm duyệt hàng đợi (duyệt Album tự duyệt bài con), xử lý báo cáo, curated playlist, banner & BXH |
+| Quản trị viên | `#admin/home` | KPI quản trị, người dùng, nhà phát hành, thể loại (`RESTRICT`), gói hạn mức, giao dịch, phòng nghe & audit log |
+| Premium hết hạn | `#expired/home` | Tự động hạ quyền lợi về gói Free kèm thông báo gia hạn |
+| Tài khoản bị khóa | `#locked/home` | Màn hình tạm khóa, chặn thao tác và chỉ cho gửi phản hồi hỗ trợ |
+
+---
+
+## Lưu ý về dữ liệu demo
+- Mọi thay đổi (duyệt bài, chỉnh sửa gói, thêm thể loại, tạo phòng nghe, lưu playlist, đổi cài đặt...) đều lưu cục bộ trên `localStorage` (`grandsoniq-console-v2`).
+- Ảnh bìa và tệp âm thanh bạn tải lên được lưu bền vững bằng **IndexedDB** (`GrandSoniqConsoleDemo`) ngay trong trình duyệt.
+- Không cần backend hay Firebase để chạy đầy đủ bản demo; tệp `src/lib/firebase.ts` và `.env.example` đã được chuẩn bị sẵn để tích hợp khi nối hệ thống thật.
