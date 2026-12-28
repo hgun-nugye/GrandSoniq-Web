@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { useAuth } from '@/auth/AuthContext';
+import { useAuth } from '@/auth/useAuth';
 import { DataTable, FilterTabs } from '@/components/DataTable';
 import { DialogModal, InfoList } from '@/components/DialogModal';
 import { PageHeader, StatusTag } from '@/components/StatusTag';
-import { useAudio } from '@/lib/audioContext';
-import { useDemoStore } from '@/lib/demoStore';
+import { useAudio } from '@/lib/useAudio';
+import { useDemoStore } from '@/lib/useDemoStore';
 import { STATE_LABELS } from '@/lib/format';
 import type { ReportRecord } from '@/lib/types';
 

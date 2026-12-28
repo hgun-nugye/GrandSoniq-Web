@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { useAuth } from '@/auth/AuthContext';
+import { useAuth } from '@/auth/useAuth';
 import { Artwork } from '@/components/Artwork';
 import { DataTable } from '@/components/DataTable';
 import { DialogModal, InfoList } from '@/components/DialogModal';
 import { Icon } from '@/components/Icons';
 import { PageHeader, SectionBlock, StatusTag } from '@/components/StatusTag';
-import { useDemoStore } from '@/lib/demoStore';
+import { useDemoStore } from '@/lib/useDemoStore';
 import type { Company } from '@/lib/types';
 
 export function CompanyModal({ company, onClose }: { company: Company | null; onClose: () => void }) {

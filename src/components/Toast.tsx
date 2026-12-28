@@ -1,4 +1,4 @@
-import { useDemoStore } from '@/lib/demoStore';
+import { useDemoStore } from '@/lib/useDemoStore';
 
 export function Toast() {
   const { toastMessage } = useDemoStore();

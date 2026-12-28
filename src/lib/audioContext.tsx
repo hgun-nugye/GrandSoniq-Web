@@ -1,61 +1,15 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getTrackAudioSource } from '@/lib/mediaDb';
-import { useDemoStore } from '@/lib/demoStore';
+import { isPlayable } from '@/lib/trend';
 import type { RoleKey, Track } from '@/lib/types';
-
-export function isPlayable(t: Track | undefined): t is Track {
-  return !!t && t.kind === 'Bài hát' && t.status !== 'removed';
-}
-
-export interface AudioContextValue {
-  // Intro sample player
-  introSongId: string;
-  introPlaying: boolean;
-  introCurrentTime: number;
-  introDuration: number;
-  introQueue: string[];
-  introContext: string;
-  toggleSample: (id?: string, restart?: boolean) => Promise<void>;
-  startIntroQueue: (context: string, songs: Track[], startId: string) => void;
-  stepSample: (offset: number) => void;
-  seekSample: (seconds: number) => void;
-  closeSample: () => void;
-
-  // Console mini player
-  currentSongId: string;
-  playerPlaying: boolean;
-  playerCurrentTime: number;
-  playerDuration: number;
-  playerVolume: number;
-  playerMuted: boolean;
-  playerLoop: boolean;
-  vinylMode: boolean;
-  toggleVinylMode: () => void;
-  playTrack: (id: string, role: RoleKey) => Promise<void>;
-  stepTrack: (offset: number, role: RoleKey) => void;
-  seekTrack: (fraction: number, track: Track | undefined) => void;
-  setPlayerVolume: (volume: number) => void;
-  togglePlayerMute: () => void;
-  togglePlayerLoop: () => void;
-  stopPlayer: () => void;
-  stopIntro: () => void;
-  pausePlayer: () => void;
-  pauseIntro: () => void;
-}
-
-const AudioEngineContext = createContext<AudioContextValue | null>(null);
+import { AudioEngineContext, type AudioContextValue } from '@/lib/useAudio';
+import { useDemoStore } from '@/lib/useDemoStore';
 
 export function AudioProvider({ children }: { children: React.ReactNode }) {
   const { data, mediaURLs, publishedSongs, showToast } = useDemoStore();
 
   const introAudioRef = useRef<HTMLAudioElement | null>(null);
   const playerAudioRef = useRef<HTMLAudioElement | null>(null);
-
-  if (!introAudioRef.current) introAudioRef.current = new Audio();
-  if (!playerAudioRef.current) {
-    playerAudioRef.current = new Audio();
-    playerAudioRef.current.volume = 0.85;
-  }
 
   // Intro state
   const [introSongId, setIntroSongId] = useState('');
@@ -76,10 +30,14 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   const [vinylMode, setVinylMode] = useState(true);
 
   const introStateRef = useRef({ introSongId, introQueue, introContext });
-  introStateRef.current = { introSongId, introQueue, introContext };
+  useEffect(() => {
+    introStateRef.current = { introSongId, introQueue, introContext };
+  }, [introSongId, introQueue, introContext]);
 
   const playerStateRef = useRef({ currentSongId, playerLoop });
-  playerStateRef.current = { currentSongId, playerLoop };
+  useEffect(() => {
+    playerStateRef.current = { currentSongId, playerLoop };
+  }, [currentSongId, playerLoop]);
 
   const roleTracks = useCallback(
     (role: RoleKey) =>
@@ -89,7 +47,8 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
 
   const toggleSample = useCallback(
     async (id?: string, restart = false) => {
-      const audio = introAudioRef.current!;
+      const audio = introAudioRef.current;
+      if (!audio) return;
       const targetId = id || introStateRef.current.introSongId;
       const item = publishedSongs().find((t) => t.id === targetId);
       if (!item) return;
@@ -143,13 +102,15 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   );
 
   const seekSample = useCallback((seconds: number) => {
-    const audio = introAudioRef.current!;
+    const audio = introAudioRef.current;
+    if (!audio) return;
     audio.currentTime = seconds;
     setIntroCurrentTime(seconds);
   }, []);
 
   const closeSample = useCallback(() => {
-    const audio = introAudioRef.current!;
+    const audio = introAudioRef.current;
+    if (!audio) return;
     audio.pause();
     audio.removeAttribute('src');
     audio.load();
@@ -166,7 +127,8 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         showToast(role === 'admin' ? 'Tài khoản quản trị không dùng trình phát nhạc.' : 'Tài khoản đang bị tạm khóa.');
         return;
       }
-      const audio = playerAudioRef.current!;
+      const audio = playerAudioRef.current;
+      if (!audio) return;
       const item = roleTracks(role).find((t) => t.id === id);
       if (!isPlayable(item)) return;
 
@@ -201,10 +163,10 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       const list = roleTracks(role).filter(
         (t) => isPlayable(t) && (t.status === 'approved' || t.id === playerStateRef.current.currentSongId)
       );
-      if (!list.length) return;
+      const audio = playerAudioRef.current;
+      if (!list.length || !audio) return;
       const curIdx = list.findIndex((t) => t.id === playerStateRef.current.currentSongId);
       const activeIdx = curIdx >= 0 ? curIdx : 0;
-      const audio = playerAudioRef.current!;
       if (list.length === 1 && playerStateRef.current.currentSongId === list[0].id) {
         audio.currentTime = 0;
         if (!audio.paused) return;
@@ -216,8 +178,8 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
 
   const seekTrack = useCallback(
     (fraction: number, track: Track | undefined) => {
-      if (!track) return;
-      const audio = playerAudioRef.current!;
+      const audio = playerAudioRef.current;
+      if (!track || !audio) return;
       const src = getTrackAudioSource(track, mediaURLs);
       if (!src) {
         showToast('Chưa tìm thấy bản thu trên thiết bị.');
@@ -235,7 +197,8 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   );
 
   const setPlayerVolume = useCallback((vol: number) => {
-    const audio = playerAudioRef.current!;
+    const audio = playerAudioRef.current;
+    if (!audio) return;
     const clamped = Math.max(0, Math.min(100, Math.round(vol)));
     audio.muted = false;
     audio.volume = clamped / 100;
@@ -244,7 +207,8 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const togglePlayerMute = useCallback(() => {
-    const audio = playerAudioRef.current!;
+    const audio = playerAudioRef.current;
+    if (!audio) return;
     if (playerVolume === 0) {
       audio.volume = 0.7;
       audio.muted = false;
@@ -258,7 +222,8 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   }, [playerVolume]);
 
   const togglePlayerLoop = useCallback(() => {
-    const audio = playerAudioRef.current!;
+    const audio = playerAudioRef.current;
+    if (!audio) return;
     const next = !audio.loop;
     audio.loop = next;
     setPlayerLoop(next);
@@ -273,7 +238,8 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   }, [showToast]);
 
   const stopPlayer = useCallback(() => {
-    const audio = playerAudioRef.current!;
+    const audio = playerAudioRef.current;
+    if (!audio) return;
     audio.pause();
     audio.removeAttribute('src');
     setCurrentSongId('');
@@ -282,7 +248,8 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const stopIntro = useCallback(() => {
-    const audio = introAudioRef.current!;
+    const audio = introAudioRef.current;
+    if (!audio) return;
     audio.pause();
     audio.removeAttribute('src');
     setIntroSongId('');
@@ -294,7 +261,9 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   const pauseIntro = useCallback(() => introAudioRef.current?.pause(), []);
 
   useEffect(() => {
-    const ia = introAudioRef.current!;
+    if (typeof Audio === 'undefined') return;
+    const ia = introAudioRef.current ?? new Audio();
+    introAudioRef.current = ia;
     const onPlay = () => setIntroPlaying(true);
     const onPause = () => setIntroPlaying(false);
     const onTime = () => setIntroCurrentTime(ia.currentTime);
@@ -324,7 +293,13 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   }, [stepSample]);
 
   useEffect(() => {
-    const pa = playerAudioRef.current!;
+    if (typeof Audio === 'undefined') return;
+    let pa = playerAudioRef.current;
+    if (!pa) {
+      pa = new Audio();
+      pa.volume = 0.85;
+      playerAudioRef.current = pa;
+    }
     const onPlay = () => setPlayerPlaying(true);
     const onPause = () => setPlayerPlaying(false);
     const onTime = () => setPlayerCurrentTime(pa.currentTime);
@@ -416,10 +391,4 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   );
 
   return <AudioEngineContext.Provider value={value}>{children}</AudioEngineContext.Provider>;
-}
-
-export function useAudio(): AudioContextValue {
-  const ctx = useContext(AudioEngineContext);
-  if (!ctx) throw new Error('useAudio must be used inside AudioProvider');
-  return ctx;
 }

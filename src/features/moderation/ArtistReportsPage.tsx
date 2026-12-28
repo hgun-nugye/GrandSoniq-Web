@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { useAuth } from '@/auth/AuthContext';
+import { useAuth } from '@/auth/useAuth';
 import { DataTable } from '@/components/DataTable';
 import { DialogModal, InfoList } from '@/components/DialogModal';
 import { Icon } from '@/components/Icons';
 import { PageHeader, StatusTag } from '@/components/StatusTag';
-import { useDemoStore } from '@/lib/demoStore';
+import { useDemoStore } from '@/lib/useDemoStore';
 import type { ArtistReport } from '@/lib/types';
 
 export function ArtistReportsPage() {

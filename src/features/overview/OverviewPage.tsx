@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
-import { useAuth } from '@/auth/AuthContext';
+import { useAuth } from '@/auth/useAuth';
 import { accessSummary } from '@/auth/permissions';
 import { Artwork, PlayArt } from '@/components/Artwork';
 import { DataTable, PeriodPicker } from '@/components/DataTable';
 import { Icon } from '@/components/Icons';
-import { exportTrendCsv, PerformanceChart } from '@/components/PerformanceChart';
+import { PerformanceChart } from '@/components/PerformanceChart';
 import { EmptyState, PageHeader, SectionBlock, StatusTag, TierPill } from '@/components/StatusTag';
-import { useDemoStore } from '@/lib/demoStore';
+import { exportTrendCsv } from '@/lib/trend';
+import { useDemoStore } from '@/lib/useDemoStore';
 import { formatDate, num } from '@/lib/format';
 import type { PageKey, TrackKind } from '@/lib/types';
 import {

@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { useAuth } from '@/auth/AuthContext';
+import { useAuth } from '@/auth/useAuth';
 import { accessSummary, ROLES } from '@/auth/permissions';
 import { DialogModal } from '@/components/DialogModal';
 import { Icon } from '@/components/Icons';
 import { PageHeader, TierPill } from '@/components/StatusTag';
-import { useAudio } from '@/lib/audioContext';
-import { useDemoStore } from '@/lib/demoStore';
+import { useAudio } from '@/lib/useAudio';
+import { useDemoStore } from '@/lib/useDemoStore';
 import type { UserSettings } from '@/lib/types';
 
 export function SettingsPage({ onOpenFeedback }: { onOpenFeedback: () => void }) {

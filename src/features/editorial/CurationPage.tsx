@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import { useAuth } from '@/auth/AuthContext';
+import { useAuth } from '@/auth/useAuth';
 import { Artwork } from '@/components/Artwork';
 import { FilterTabs } from '@/components/DataTable';
 import { DialogModal } from '@/components/DialogModal';
 import { Icon } from '@/components/Icons';
 import { EmptyState, PageHeader } from '@/components/StatusTag';
-import { useDemoStore } from '@/lib/demoStore';
 import { uid } from '@/lib/format';
 import type { EditorialList, Track } from '@/lib/types';
+import { useDemoStore } from '@/lib/useDemoStore';
 
 export function PlaylistEditModal({ list, onClose }: { list: EditorialList | null; onClose: () => void }) {
   const { role } = useAuth();
@@ -116,15 +116,11 @@ export function PlaylistEditModal({ list, onClose }: { list: EditorialList | nul
   );
 }
 
-export function SpotlightModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+function SpotlightForm({ onClose }: { onClose: () => void }) {
   const { role } = useAuth();
   const { data, visibleLists, mutate } = useDemoStore();
   const enabledLists = visibleLists().filter((l) => l.enabled);
   const [selected, setSelected] = useState(data.spotlight);
-
-  useEffect(() => {
-    if (open) setSelected(data.spotlight);
-  }, [data.spotlight, open]);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -138,7 +134,7 @@ export function SpotlightModal({ open, onClose }: { open: boolean; onClose: () =
   };
 
   return (
-    <DialogModal open={open} title="Playlist tiêu điểm" onClose={onClose}>
+    <DialogModal open={true} title="Playlist tiêu điểm" onClose={onClose}>
       <form onSubmit={handleSave}>
         <label className="field">
           Trên trang khám phá
@@ -161,6 +157,13 @@ export function SpotlightModal({ open, onClose }: { open: boolean; onClose: () =
       </form>
     </DialogModal>
   );
+}
+
+export function SpotlightModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  if (!open) {
+    return <DialogModal open={false} title="Playlist tiêu điểm" onClose={onClose} children={null} />;
+  }
+  return <SpotlightForm onClose={onClose} />;
 }
 
 export function CurationPage({

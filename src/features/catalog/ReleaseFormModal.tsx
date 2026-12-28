@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { useAuth } from '@/auth/AuthContext';
+import { useAuth } from '@/auth/useAuth';
 import { Artwork } from '@/components/Artwork';
 import { DialogModal } from '@/components/DialogModal';
 import { Icon } from '@/components/Icons';
-import { useAudio } from '@/lib/audioContext';
-import { useDemoStore } from '@/lib/demoStore';
 import { uid } from '@/lib/format';
 import type { Track, TrackKind, TrackStatus } from '@/lib/types';
+import { useAudio } from '@/lib/useAudio';
+import { useDemoStore } from '@/lib/useDemoStore';
 
 export function ReleaseFormModal({
   open,
@@ -19,18 +19,40 @@ export function ReleaseFormModal({
   editTrackId?: string;
   onClose: () => void;
 }) {
+  if (!open) return <DialogModal open={false} title="" onClose={onClose} children={null} />;
+  return (
+    <ReleaseFormInner
+      key={`${initialKind ?? ''}-${editTrackId ?? ''}`}
+      initialKind={initialKind}
+      editTrackId={editTrackId}
+      onClose={onClose}
+    />
+  );
+}
+
+function ReleaseFormInner({
+  initialKind,
+  editTrackId,
+  onClose,
+}: {
+  initialKind?: TrackKind;
+  editTrackId?: string;
+  onClose: () => void;
+}) {
   const { role, setFilter, setQuery } = useAuth();
   const { data, artistName, mutate, saveFiles } = useDemoStore();
   const { currentSongId, stopPlayer, pausePlayer } = useAudio();
 
   const existing = editTrackId ? data.tracks.find((t) => t.id === editTrackId) : undefined;
   const [kind, setKind] = useState<TrackKind | ''>(existing?.kind || initialKind || '');
-  const [name, setName] = useState('');
-  const [artist, setArtist] = useState('a0');
-  const [genre, setGenre] = useState('Pop');
-  const [selectedSongs, setSelectedSongs] = useState<string[]>([]);
-  const [artIndex, setArtIndex] = useState(0);
-  const [status, setStatus] = useState<TrackStatus>('draft');
+  const [name, setName] = useState(existing?.name || '');
+  const [artist, setArtist] = useState(existing?.artist || 'a0');
+  const [genre, setGenre] = useState(existing?.genre || 'Pop');
+  const [selectedSongs, setSelectedSongs] = useState<string[]>(existing?.songs || []);
+  const [artIndex, setArtIndex] = useState(existing?.art ?? 0);
+  const [status, setStatus] = useState<TrackStatus>(
+    existing ? (existing.status === 'ready' && role !== 'artist' ? 'pending' : 'draft') : 'draft'
+  );
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState('');
   const [audioFile, setAudioFile] = useState<File | null>(null);
@@ -41,44 +63,15 @@ export function ReleaseFormModal({
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
-    if (!open) return;
-    setError('');
-    setBusy(false);
-    setCoverFile(null);
-    setAudioFile(null);
-    setCoverPreview('');
-    setAudioPreview('');
-    if (existing) {
-      setKind(existing.kind);
-      setName(existing.name);
-      setArtist(existing.artist);
-      setGenre(existing.genre);
-      setSelectedSongs(existing.songs || []);
-      setArtIndex(existing.art ?? 0);
-      setStatus(existing.status === 'ready' && role !== 'artist' ? 'pending' : 'draft');
-    } else {
-      setKind(initialKind || '');
-      setName('');
-      setArtist('a0');
-      setGenre('Pop');
-      setSelectedSongs([]);
-      setArtIndex(0);
-      setStatus('draft');
-    }
-  }, [existing, initialKind, open, role]);
-
-  useEffect(() => {
     return () => {
       if (coverPreview) URL.revokeObjectURL(coverPreview);
       if (audioPreview) URL.revokeObjectURL(audioPreview);
     };
   }, [audioPreview, coverPreview]);
 
-  if (!open) return <DialogModal open={false} title="" onClose={onClose} children={null} />;
-
   if (!kind) {
     return (
-      <DialogModal open={open} title="Tạo bản phát hành" onClose={onClose}>
+      <DialogModal open={true} title="Tạo bản phát hành" onClose={onClose}>
         <div className="split">
           <button type="button" className="btn primary" onClick={() => setKind('Bài hát')}>
             <Icon name="music" />
@@ -195,7 +188,7 @@ export function ReleaseFormModal({
   };
 
   return (
-    <DialogModal open={open} title={existing ? 'Sửa bản phát hành' : `Thêm ${kind.toLowerCase()}`} onClose={onClose} busy={busy}>
+    <DialogModal open={true} title={existing ? 'Sửa bản phát hành' : `Thêm ${kind.toLowerCase()}`} onClose={onClose} busy={busy}>
       <form onSubmit={handleSubmit}>
         <div className="form-grid">
           <label className="field">

@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { useAuth } from '@/auth/AuthContext';
+import { useAuth } from '@/auth/useAuth';
 import { DataTable } from '@/components/DataTable';
 import { DialogModal } from '@/components/DialogModal';
 import { PageHeader } from '@/components/StatusTag';
-import { useDemoStore } from '@/lib/demoStore';
+import { useDemoStore } from '@/lib/useDemoStore';
 import type { TierPlan } from '@/lib/types';
 
 export function TiersPage() {

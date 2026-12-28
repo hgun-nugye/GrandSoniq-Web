@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { useAuth } from '@/auth/AuthContext';
+import { useAuth } from '@/auth/useAuth';
 import { accessSummary, canModerateRole } from '@/auth/permissions';
 import { Artwork } from '@/components/Artwork';
 import { DialogModal, InfoList } from '@/components/DialogModal';
 import { Icon } from '@/components/Icons';
 import { StatusTag } from '@/components/StatusTag';
-import { isPlayable, useAudio } from '@/lib/audioContext';
-import { useDemoStore } from '@/lib/demoStore';
+import { isPlayable } from '@/lib/trend';
+import { useAudio } from '@/lib/useAudio';
+import { useDemoStore } from '@/lib/useDemoStore';
 import { formatDate } from '@/lib/format';
 import { ROLES } from '@/auth/permissions';
 

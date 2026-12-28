@@ -1,34 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { allowedPagesForRole, isRoleKey, PAGES, ROLES } from '@/auth/permissions';
-import { useAudio } from '@/lib/audioContext';
+import { AuthContext, type AuthContextValue } from '@/auth/useAuth';
 import type { PageKey, RoleKey } from '@/lib/types';
-
-export interface AuthContextValue {
-  mode: 'intro' | 'console';
-  role: RoleKey;
-  page: PageKey;
-  period: 7 | 28 | 90;
-  filter: string;
-  query: string;
-  curationTab: 'lists' | 'ranking';
-  drawerOpen: boolean;
-  accessModalOpen: boolean;
-  accessSelectedRole: RoleKey | undefined;
-  canBack: boolean;
-  canForward: boolean;
-  setPeriod: (p: 7 | 28 | 90) => void;
-  setFilter: (f: string) => void;
-  setQuery: (q: string) => void;
-  setCurationTab: (tab: 'lists' | 'ranking') => void;
-  setDrawerOpen: (open: boolean) => void;
-  openAccessModal: (selected?: RoleKey) => void;
-  closeAccessModal: () => void;
-  navigate: (nextPage: PageKey, nextRole?: RoleKey, fromHistory?: boolean) => void;
-  goIntro: () => void;
-  travel: (delta: -1 | 1) => void;
-}
-
-const AuthContext = createContext<AuthContextValue | null>(null);
+import { useAudio } from '@/lib/useAudio';
 
 function parseHash(): { mode: 'intro' | 'console'; role: RoleKey; page: PageKey } {
   const [rawRole, rawPage] = window.location.hash.slice(1).split('/');
@@ -43,7 +17,7 @@ function parseHash(): { mode: 'intro' | 'console'; role: RoleKey; page: PageKey 
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { stopIntro, stopPlayer, pauseIntro } = useAudio();
-  const initial = useMemo(parseHash, []);
+  const [initial] = useState(parseHash);
 
   const [mode, setMode] = useState<'intro' | 'console'>(initial.mode);
   const [role, setRole] = useState<RoleKey>(initial.role);
@@ -56,24 +30,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [accessModalOpen, setAccessModalOpen] = useState(false);
   const [accessSelectedRole, setAccessSelectedRole] = useState<RoleKey | undefined>(undefined);
 
-  const routeStepsRef = useRef<{ pages: string[]; at: number }>({ pages: [], at: -1 });
-  const [, bumpHistory] = useState(0);
+  const [routeSteps, setRouteSteps] = useState<{ pages: string[]; at: number }>(() =>
+    initial.mode === 'console' ? { pages: [`#${initial.role}/${initial.page}`], at: 0 } : { pages: [], at: -1 }
+  );
+  const routeStepsRef = useRef<{ pages: string[]; at: number }>(routeSteps);
 
-  const recordHash = useCallback((hash: string, fromHistory: boolean) => {
-    const steps = routeStepsRef.current;
+  const recordHash = useCallback((hash: string, fromHistory: boolean, reset = false) => {
+    const base = reset ? { pages: [], at: -1 } : routeStepsRef.current;
+    const pages = [...base.pages];
+    let at = base.at;
     const stateIdx = (window.history.state as { gsPage?: number } | null)?.gsPage;
-    if (fromHistory && typeof stateIdx === 'number' && steps.pages[stateIdx] === hash) {
-      steps.at = stateIdx;
-    } else if (hash !== steps.pages[steps.at]) {
-      steps.pages.splice(++steps.at, Infinity, hash);
+    if (fromHistory && typeof stateIdx === 'number' && pages[stateIdx] === hash) {
+      at = stateIdx;
+    } else if (hash !== pages[at]) {
+      pages.splice(++at, Infinity, hash);
     }
-    const state = { gsPage: steps.at };
+    const next = { pages, at };
+    routeStepsRef.current = next;
+    setRouteSteps(next);
+    const state = { gsPage: at };
     if (window.location.hash !== hash) {
       window.history.pushState(state, '', hash);
     } else {
       window.history.replaceState(state, '', hash);
     }
-    bumpHistory((x) => x + 1);
   }, []);
 
   const navigate = useCallback(
@@ -82,9 +62,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const allowed = allowedPagesForRole(targetRole);
       const safePage: PageKey = allowed.includes(nextPage) ? nextPage : 'home';
 
-      if (mode === 'intro') {
-        routeStepsRef.current = { pages: [], at: -1 };
-      }
       stopIntro();
       if (targetRole !== role) {
         stopPlayer();
@@ -97,7 +74,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setQuery('');
       setFilter('all');
       setCurationTab('lists');
-      recordHash(`#${targetRole}/${safePage}`, fromHistory);
+      recordHash(`#${targetRole}/${safePage}`, fromHistory, mode === 'intro');
       window.scrollTo(0, 0);
     },
     [mode, recordHash, role, stopIntro, stopPlayer]
@@ -159,9 +136,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Record initial console hash
   useEffect(() => {
     if (initial.mode === 'console') {
-      recordHash(`#${initial.role}/${initial.page}`, true);
+      const hash = `#${initial.role}/${initial.page}`;
+      const state = { gsPage: 0 };
+      if (window.location.hash !== hash) {
+        window.history.pushState(state, '', hash);
+      } else {
+        window.history.replaceState(state, '', hash);
+      }
     }
-  }, [initial.mode, initial.page, initial.role, recordHash]);
+  }, [initial.mode, initial.page, initial.role]);
 
   // Handle browser back/forward
   useEffect(() => {
@@ -190,8 +173,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('hashchange', onHash);
   }, [recordHash, stopIntro, stopPlayer]);
 
-  const canBack = routeStepsRef.current.at > 0;
-  const canForward = routeStepsRef.current.at < routeStepsRef.current.pages.length - 1;
+  const canBack = routeSteps.at > 0;
+  const canForward = routeSteps.at < routeSteps.pages.length - 1;
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -240,10 +223,4 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
-  return ctx;
 }

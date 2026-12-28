@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
-import { useAuth } from '@/auth/AuthContext';
+import { useAuth } from '@/auth/useAuth';
 import { isListenerRole } from '@/auth/permissions';
 import { PeriodPicker } from '@/components/DataTable';
 import { Icon } from '@/components/Icons';
-import { exportTrendCsv } from '@/components/PerformanceChart';
+import { exportTrendCsv } from '@/lib/trend';
 import { PageHeader } from '@/components/StatusTag';
-import { useDemoStore } from '@/lib/demoStore';
+import { useDemoStore } from '@/lib/useDemoStore';
 import { TopSongsCard } from '@/features/overview/StudioBlocks';
 
 export function TopChartsPage({ onInspectTrack }: { onInspectTrack: (trackId: string) => void }) {

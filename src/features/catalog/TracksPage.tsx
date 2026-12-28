@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
-import { useAuth } from '@/auth/AuthContext';
+import { useAuth } from '@/auth/useAuth';
 import { PAGES } from '@/auth/permissions';
 import { PlayArt } from '@/components/Artwork';
 import { DataTable, FilterTabs, SearchField } from '@/components/DataTable';
 import { Icon } from '@/components/Icons';
 import { PageHeader, StatusTag } from '@/components/StatusTag';
-import { useDemoStore } from '@/lib/demoStore';
+import { useDemoStore } from '@/lib/useDemoStore';
 import { formatDate, matchText } from '@/lib/format';
 import type { TrackKind } from '@/lib/types';
 

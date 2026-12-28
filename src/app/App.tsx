@@ -1,5 +1,6 @@
 import { AccessModal } from '@/auth/AccessModal';
-import { AuthProvider, useAuth } from '@/auth/AuthContext';
+import { AuthProvider } from '@/auth/AuthContext';
+import { useAuth } from '@/auth/useAuth';
 import { ConsoleLayout } from '@/app/ConsoleLayout';
 import { Toast } from '@/components/Toast';
 import { IntroPage } from '@/features/intro/IntroPage';

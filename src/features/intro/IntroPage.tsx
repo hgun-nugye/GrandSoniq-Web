@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useAuth } from '@/auth/AuthContext';
+import { useAuth } from '@/auth/useAuth';
 import { Artwork } from '@/components/Artwork';
 import { Icon } from '@/components/Icons';
-import { useAudio } from '@/lib/audioContext';
-import { useDemoStore } from '@/lib/demoStore';
+import { useAudio } from '@/lib/useAudio';
+import { useDemoStore } from '@/lib/useDemoStore';
 import { formatDate, formatTime, norm } from '@/lib/format';
 import type { Track } from '@/lib/types';
 import { IntroFooter } from '@/features/intro/IntroFooter';
