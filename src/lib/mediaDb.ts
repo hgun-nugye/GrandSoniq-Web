@@ -1,3 +1,4 @@
+import { isRemoteMediaUrl } from './repositories/converters';
 import type { Track } from './types';
 
 export function sampleWave(note: number, duration = 24): Blob {
@@ -50,7 +51,9 @@ export function sampleWave(note: number, duration = 24): Blob {
 const sampleURLs = new Map<string, string>();
 
 export function getTrackAudioSource(item: Track, mediaURLs: Map<string, string>): string | undefined {
-  if (item.audio) return mediaURLs.get(item.audio);
+  if (item.audio) {
+    return isRemoteMediaUrl(item.audio) ? item.audio : mediaURLs.get(item.audio);
+  }
   if (!sampleURLs.has(item.id)) {
     sampleURLs.set(item.id, URL.createObjectURL(sampleWave(44 + item.art, 24)));
   }
