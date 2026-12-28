@@ -1,8 +1,8 @@
 import { Artwork, PlayArt } from '@/components/Artwork';
 import { Icon } from '@/components/Icons';
-import { computeTrendData } from '@/components/PerformanceChart';
+import { computeTrendData } from '@/lib/trend';
 import { EmptyState, SectionBlock, StatusTag } from '@/components/StatusTag';
-import { useDemoStore } from '@/lib/demoStore';
+import { useDemoStore } from '@/lib/useDemoStore';
 import { num, STATE_LABELS } from '@/lib/format';
 import type { Artist, EditorialList, PageKey, RoleKey, Track } from '@/lib/types';
 

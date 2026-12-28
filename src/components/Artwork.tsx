@@ -1,7 +1,8 @@
-import { useDemoStore } from '@/lib/demoStore';
+import { useDemoStore } from '@/lib/useDemoStore';
 import { getInitials } from '@/lib/format';
 import type { RoleKey, Track } from '@/lib/types';
-import { isPlayable, useAudio } from '@/lib/audioContext';
+import { isPlayable } from '@/lib/trend';
+import { useAudio } from '@/lib/useAudio';
 import { Icon } from '@/components/Icons';
 
 export interface ArtworkSource {

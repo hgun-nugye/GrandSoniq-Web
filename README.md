@@ -11,8 +11,13 @@
 
 ```text
 GrandSoniq-Web/
+├── .github/
+│   ├── PULL_REQUEST_TEMPLATE.md      # Mẫu mô tả Pull Request
+│   └── workflows/
+│       └── ci.yml                    # GitHub Actions CI chạy lint, typecheck, test & build
 ├── index.html                        # Trang HTML gốc, tiêu đề & favicon logo GrandSoniq
-├── package.json                      # Scripts (dev, build, preview, typecheck) & dependencies
+├── package.json                      # Scripts (dev, lint, test, typecheck, build) & dependencies
+├── eslint.config.js                  # Cấu hình ESLint 9 (TypeScript, React Hooks, React Refresh)
 ├── tsconfig.json                     # Cấu hình TypeScript (strict mode, alias @/*)
 ├── vite.config.ts                    # Cấu hình Vite + React plugin + alias @ -> src
 ├── .env.example                      # Biến môi trường mẫu cho kết nối Firebase sau này
@@ -44,15 +49,23 @@ GrandSoniq-Web/
     │   └── routes.ts                 # Re-export định nghĩa vai trò, trang & điều hướng
     ├── auth/                         # Phân quyền RBAC & ngữ cảnh tài khoản
     │   ├── permissions.ts            # 9 vai trò, 22 trang, menu theo vai trò, accessSummary & checkPerm
+    │   ├── useAuth.ts                # AuthContext & hook useAuth tách riêng cho Fast Refresh
     │   ├── AuthContext.tsx           # Quản lý route hash (#<role>/<page>), lịch sử Back/Forward & filter
     │   └── AccessModal.tsx           # Hộp thoại chọn tài khoản trải nghiệm (#access)
     ├── lib/                          # Dữ liệu mẫu, âm thanh & lưu trữ trình duyệt
     │   ├── types.ts                  # Kiểu dữ liệu TypeScript cho toàn bộ thực thể
     │   ├── format.ts                 # Hàm tiện ích (chuẩn hóa tiếng Việt, số, ngày, giờ, status labels)
     │   ├── mediaDb.ts                # Tổng hợp nhạc WAV mẫu (sampleWave) & lưu tệp bằng IndexedDB
+    │   ├── seedData.ts               # Cấu hình mặc định & bộ dữ liệu khởi tạo demo (initialData)
+    │   ├── trend.ts                  # Tính chuỗi lượt nghe, xuất CSV & helper kiểm tra bài phát được
+    │   ├── useDemoStore.ts           # DemoStoreContext & hook useDemoStore
     │   ├── demoStore.tsx             # Kho dữ liệu demo (localStorage), audit log & toàn bộ mutations
+    │   ├── useAudio.ts               # AudioEngineContext & hook useAudio
     │   ├── audioContext.tsx          # Engine âm thanh hợp nhất (Intro WaveDeck & Console Mini Player)
     │   └── firebase.ts               # Khung sẵn sàng kết nối Firebase SDK khi triển khai backend
+    ├── __tests__/                    # Unit tests bằng Vitest
+    │   ├── permissions.test.ts       # Kiểm thử ma trận phân quyền 9 vai trò
+    │   └── core.test.ts              # Kiểm thử helpers định dạng, sampleWave, seed data & trend
     ├── components/                   # Thành phần UI dùng chung
     │   ├── Icons.tsx                 # Bộ icon SVG đồng nhất theo thiết kế GrandSoniq
     │   ├── Artwork.tsx               # Hiển thị ảnh bìa/avatar từ sprite hoặc ảnh tải lên + nút play hover
@@ -136,11 +149,17 @@ GrandSoniq-Web/
    ```
 4. Mở URL hiển thị trên terminal (thường là `http://localhost:5173`).
 
-### Các lệnh kiểm tra & đóng gói
+### Các lệnh kiểm tra, test & đóng gói
 
 ```powershell
+# Kiểm tra quy tắc ESLint (React Hooks, TypeScript, React Refresh)
+npm run lint
+
 # Kiểm tra kiểu TypeScript nghiêm ngặt
 npm run typecheck
+
+# Chạy bộ unit test (Vitest)
+npm test
 
 # Build bản production vào thư mục dist/
 npm run build
@@ -148,6 +167,9 @@ npm run build
 # Xem thử bản build production
 npm run preview
 ```
+
+### Tự động hóa CI với GitHub Actions
+- Workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) kích hoạt trên sự kiện `push` và `pull_request`, tự động cài dependencies bằng `npm ci` trên Node 22 và chạy lần lượt `npm run lint`, `npm run typecheck`, `npm test` và `npm run build`.
 
 ---
 

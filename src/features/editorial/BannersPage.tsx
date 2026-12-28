@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { useAuth } from '@/auth/AuthContext';
+import { useAuth } from '@/auth/useAuth';
 import { DialogModal } from '@/components/DialogModal';
 import { Icon } from '@/components/Icons';
 import { PageHeader, StatusTag, TierPill } from '@/components/StatusTag';
-import { useDemoStore } from '@/lib/demoStore';
+import { useDemoStore } from '@/lib/useDemoStore';
 import type { BannerTargetType } from '@/lib/types';
 
 export function BannersPage() {

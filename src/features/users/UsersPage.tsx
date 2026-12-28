@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { useAuth } from '@/auth/AuthContext';
+import { useAuth } from '@/auth/useAuth';
 import { Artwork } from '@/components/Artwork';
 import { DataTable, FilterTabs, SearchField } from '@/components/DataTable';
 import { DialogModal, InfoList } from '@/components/DialogModal';
 import { PageHeader, StatusTag } from '@/components/StatusTag';
-import { useDemoStore } from '@/lib/demoStore';
+import { useDemoStore } from '@/lib/useDemoStore';
 import { ADMIN_ROLE_LABELS, matchText } from '@/lib/format';
 import type { AdminRole, UserRecord } from '@/lib/types';
 

@@ -18,7 +18,9 @@
 
 ## Kiểm tra trước khi gửi PR
 
+- [ ] Đã chạy `npm run lint` (`npx eslint . --max-warnings 0`) không có lỗi/cảnh báo
 - [ ] Đã chạy `npm run typecheck` không có lỗi TypeScript
+- [ ] Đã chạy `npm test` (Vitest) toàn bộ test case đều pass
 - [ ] Đã chạy `npm run build` thành công vào thư mục `dist/`
 - [ ] Đã kiểm tra giao diện & tương tác trên trình duyệt (`npm run dev`)
 - [ ] Đã cập nhật `README.md` (nếu có thay đổi cấu trúc thư mục hoặc cách chạy)

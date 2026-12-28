@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { Artwork } from '@/components/Artwork';
 import { Icon } from '@/components/Icons';
-import { useAudio } from '@/lib/audioContext';
-import { useDemoStore } from '@/lib/demoStore';
+import { useAudio } from '@/lib/useAudio';
+import { useDemoStore } from '@/lib/useDemoStore';
 import { formatTime } from '@/lib/format';
 
 export function WaveDeck() {

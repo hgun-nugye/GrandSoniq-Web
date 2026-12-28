@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useAuth } from '@/auth/AuthContext';
+import { useAuth } from '@/auth/useAuth';
 import {
   accessSummary,
   allowedPagesForRole,
@@ -14,8 +14,9 @@ import { Artwork, InitialAvatar } from '@/components/Artwork';
 import { DialogModal, InfoList } from '@/components/DialogModal';
 import { Icon } from '@/components/Icons';
 import { EmptyState, StatusTag } from '@/components/StatusTag';
-import { isPlayable, useAudio } from '@/lib/audioContext';
-import { useDemoStore } from '@/lib/demoStore';
+import { isPlayable } from '@/lib/trend';
+import { useAudio } from '@/lib/useAudio';
+import { useDemoStore } from '@/lib/useDemoStore';
 import { formatDate, formatTime, norm } from '@/lib/format';
 import type { PageKey, RoleKey, TrackKind } from '@/lib/types';
 

@@ -1,6 +1,6 @@
 import { DataTable } from '@/components/DataTable';
 import { PageHeader } from '@/components/StatusTag';
-import { useDemoStore } from '@/lib/demoStore';
+import { useDemoStore } from '@/lib/useDemoStore';
 import { formatDate } from '@/lib/format';
 
 export function ExportsPage() {

@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useAuth } from '@/auth/AuthContext';
+import { useAuth } from '@/auth/useAuth';
 import { DialogModal } from '@/components/DialogModal';
 import { Icon } from '@/components/Icons';
-import { useDemoStore } from '@/lib/demoStore';
+import { useDemoStore } from '@/lib/useDemoStore';
 
 export function IntroFooter({
   onJump,

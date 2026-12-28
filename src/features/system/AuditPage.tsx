@@ -1,8 +1,8 @@
-import { useAuth } from '@/auth/AuthContext';
+import { useAuth } from '@/auth/useAuth';
 import { SearchField } from '@/components/DataTable';
 import { Icon } from '@/components/Icons';
 import { EmptyState, PageHeader } from '@/components/StatusTag';
-import { useDemoStore } from '@/lib/demoStore';
+import { useDemoStore } from '@/lib/useDemoStore';
 import { formatDateTime, matchText } from '@/lib/format';
 
 export function AuditPage() {

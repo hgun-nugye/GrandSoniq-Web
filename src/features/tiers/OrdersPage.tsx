@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { DataTable } from '@/components/DataTable';
 import { DialogModal, InfoList } from '@/components/DialogModal';
 import { PageHeader } from '@/components/StatusTag';
-import { useDemoStore } from '@/lib/demoStore';
+import { useDemoStore } from '@/lib/useDemoStore';
 import { formatDate, num } from '@/lib/format';
 import type { OrderRecord } from '@/lib/types';
 

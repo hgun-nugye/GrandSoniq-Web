@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { useAuth } from '@/auth/AuthContext';
+import { useAuth } from '@/auth/useAuth';
 import { canModerateRole } from '@/auth/permissions';
 import { Artwork, InitialAvatar, PlayArt } from '@/components/Artwork';
 import { DataTable, SearchField } from '@/components/DataTable';
 import { DialogModal } from '@/components/DialogModal';
 import { Icon } from '@/components/Icons';
 import { EmptyState, PageHeader, SectionBlock, StatusTag } from '@/components/StatusTag';
-import { useDemoStore } from '@/lib/demoStore';
+import { useDemoStore } from '@/lib/useDemoStore';
 import { formatDate, matchText, uid } from '@/lib/format';
 import type { Artist } from '@/lib/types';
 import { MediaHero } from '@/features/overview/StudioBlocks';
