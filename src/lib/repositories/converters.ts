@@ -107,6 +107,59 @@ export function isRemoteMediaUrl(value?: string | null): boolean {
   return value.startsWith('http://') || value.startsWith('https://');
 }
 
+export interface ParsedAudioTierEntry {
+  songId: string;
+  normal?: string;
+  high?: string;
+  lossless?: string;
+}
+
+/**
+ * Hỗ trợ đầy đủ cả 3 dạng document thực tế trong `song_audio_tiers`:
+ * 1) `{ song_id, quality_tier, audio_url }` (3NF từng dòng — seed script)
+ * 2) `{ song_id, normal_url, high_url, lossless_url }` (app Android / Studio upload)
+ * 3) `{ normal: url | { audio_url }, high: ..., lossless: ... }` (nested map)
+ */
+export function parseAudioTierDoc(docId: string, raw: Record<string, unknown>): ParsedAudioTierEntry {
+  const songId = typeof raw.song_id === 'string' && raw.song_id.trim()
+    ? raw.song_id.trim()
+    : docId.split('__')[0] || docId;
+  const result: ParsedAudioTierEntry = { songId };
+
+  const directUrl = typeof raw.audio_url === 'string' ? raw.audio_url.trim() : '';
+  const tier = typeof raw.quality_tier === 'string' ? raw.quality_tier.toLowerCase() : '';
+  if (directUrl) {
+    if (tier === 'normal') result.normal = directUrl;
+    else if (tier === 'lossless') result.lossless = directUrl;
+    else result.high = directUrl;
+  }
+
+  for (const key of ['normal', 'high', 'lossless'] as const) {
+    const suffixed = raw[`${key}_url`];
+    if (typeof suffixed === 'string' && suffixed.trim()) {
+      result[key] = result[key] || suffixed.trim();
+      continue;
+    }
+    const camel = raw[`${key}Url`];
+    if (typeof camel === 'string' && camel.trim()) {
+      result[key] = result[key] || camel.trim();
+      continue;
+    }
+    const nested = raw[key];
+    const nestedUrl =
+      typeof nested === 'string'
+        ? nested.trim()
+        : typeof nested === 'object' && nested !== null && typeof (nested as Record<string, unknown>).audio_url === 'string'
+          ? String((nested as Record<string, unknown>).audio_url).trim()
+          : '';
+    if (nestedUrl) {
+      result[key] = result[key] || nestedUrl;
+    }
+  }
+
+  return result;
+}
+
 export function toEpochMs(value: unknown, fallback: number = Date.now()): number {
   if (value instanceof Timestamp) return value.toMillis();
   if (typeof value === 'object' && value !== null && 'toMillis' in value) {

@@ -51,8 +51,13 @@ export function sampleWave(note: number, duration = 24): Blob {
 const sampleURLs = new Map<string, string>();
 
 export function getTrackAudioSource(item: Track, mediaURLs: Map<string, string>): string | undefined {
-  if (item.audio) {
-    return isRemoteMediaUrl(item.audio) ? item.audio : mediaURLs.get(item.audio);
+  const candidate =
+    item.audio ||
+    item.audioUrls?.high ||
+    item.audioUrls?.normal ||
+    item.audioUrls?.lossless;
+  if (candidate) {
+    return isRemoteMediaUrl(candidate) ? candidate : mediaURLs.get(candidate);
   }
   if (!sampleURLs.has(item.id)) {
     sampleURLs.set(item.id, URL.createObjectURL(sampleWave(44 + item.art, 24)));

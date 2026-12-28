@@ -145,20 +145,32 @@ export function ConsoleLayout() {
       ),
     [activeArtistId, activePublisherId, data.tracks, role]
   );
+
+  // Nghệ sĩ (và vai trò nghe nhạc) được nghe toàn bộ bài hát đã duyệt; chỉ giới hạn chỉnh sửa ở bài tự phát hành.
+  const playableCatalog = useMemo(() => {
+    if (role === 'artist' || isListenerRole(role)) {
+      return data.tracks.filter((t) => t.status === 'approved' || t.artist === activeArtistId);
+    }
+    if (role === 'publisher') {
+      return data.tracks.filter((t) => t.status === 'approved' || t.publisher === activePublisherId);
+    }
+    return data.tracks;
+  }, [activeArtistId, activePublisherId, data.tracks, role]);
+
   const ownArtist = useMemo(
     () => data.artists.find((a) => a.id === activeArtistId) || data.artists[0],
     [activeArtistId, data.artists]
   );
 
   const activeSong = useMemo(() => {
-    const cur = myTracks.find((t) => t.id === currentSongId);
+    const cur = playableCatalog.find((t) => t.id === currentSongId);
     if (isPlayable(cur)) return cur;
-    return myTracks.find((t) => isPlayable(t) && t.status === 'approved');
-  }, [currentSongId, myTracks]);
+    return playableCatalog.find((t) => isPlayable(t) && t.status === 'approved');
+  }, [currentSongId, playableCatalog]);
 
   const queueTracks = useMemo(
-    () => myTracks.filter((t) => isPlayable(t) && (t.status === 'approved' || t.id === currentSongId)),
-    [currentSongId, myTracks]
+    () => playableCatalog.filter((t) => isPlayable(t) && (t.status === 'approved' || t.id === currentSongId)),
+    [currentSongId, playableCatalog]
   );
 
   const badges: Partial<Record<PageKey, number>> = useMemo(
@@ -185,13 +197,16 @@ export function ConsoleLayout() {
     const links = allowedPagesForRole(role)
       .filter((id) => norm(PAGES[id][0]).includes(q))
       .map((id) => ({ type: 'page' as const, id, label: PAGES[id][0], icon: PAGES[id][1] }));
-    const scopeTracks = isListenerRole(role) ? data.tracks.filter((t) => t.status === 'approved') : myTracks;
+    const scopeTracks =
+      isListenerRole(role) || role === 'artist' || role === 'publisher'
+        ? playableCatalog
+        : data.tracks;
     const tracks = scopeTracks
       .filter((t) => norm(`${t.name} ${artistName(t)}`).includes(q))
       .slice(0, 10)
       .map((t) => ({ type: 'track' as const, track: t }));
     return { links, tracks };
-  }, [artistName, data.tracks, finderQuery, myTracks, role]);
+  }, [artistName, data.tracks, finderQuery, playableCatalog, role]);
 
   // Close popovers on outside click / keyboard shortcuts
   useEffect(() => {

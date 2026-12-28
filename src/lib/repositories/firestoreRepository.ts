@@ -37,6 +37,7 @@ import {
   mapPlaylistDoc,
   mapSongDoc,
   orderConverter,
+  parseAudioTierDoc,
   reportConverter,
   subscriptionConverter,
   trackConverter,
@@ -207,51 +208,27 @@ export function createFirestoreRepository(
           (snap) => {
             audioBySong.clear();
             for (const d of snap.docs) {
-              const raw = d.data() as Record<string, unknown>;
-              const songId = typeof raw.song_id === 'string' ? raw.song_id : d.id.split('__')[0] || d.id;
-              const current = audioBySong.get(songId) ?? {
+              const parsed = parseAudioTierDoc(d.id, d.data() as Record<string, unknown>);
+              const current = audioBySong.get(parsed.songId) ?? {
                 url: '',
                 tiers: { normal: false, high: false, lossless: false },
                 urls: {},
               };
-              const url = typeof raw.audio_url === 'string' ? raw.audio_url.trim() : '';
-              const tier = typeof raw.quality_tier === 'string' ? raw.quality_tier : '';
-
-              if (url) {
-                if (tier === 'normal') {
-                  current.tiers.normal = true;
-                  current.urls.normal = url;
-                }
-                if (tier === 'high') {
-                  current.tiers.high = true;
-                  current.urls.high = url;
-                }
-                if (tier === 'lossless') {
-                  current.tiers.lossless = true;
-                  current.urls.lossless = url;
-                }
-                if (tier === 'high' || (!current.url && (tier === 'normal' || tier === 'lossless' || !tier))) {
-                  current.url = url;
-                }
-              } else {
-                // Support nested tier map format `{ normal: "url" | { audio_url }, high: ..., lossless: ... }`
-                for (const key of ['high', 'normal', 'lossless'] as const) {
-                  const entry = raw[key];
-                  const entryUrl =
-                    typeof entry === 'string'
-                      ? entry.trim()
-                      : typeof entry === 'object' && entry !== null && typeof (entry as Record<string, unknown>).audio_url === 'string'
-                        ? String((entry as Record<string, unknown>).audio_url).trim()
-                        : '';
-                  if (entryUrl) {
-                    current.tiers[key] = true;
-                    current.urls[key] = entryUrl;
-                    if (!current.url || key === 'high') current.url = entryUrl;
-                  }
-                }
+              if (parsed.normal) {
+                current.tiers.normal = true;
+                current.urls.normal = parsed.normal;
               }
+              if (parsed.high) {
+                current.tiers.high = true;
+                current.urls.high = parsed.high;
+              }
+              if (parsed.lossless) {
+                current.tiers.lossless = true;
+                current.urls.lossless = parsed.lossless;
+              }
+              current.url = current.urls.high || current.urls.normal || current.urls.lossless || '';
               if (current.url) {
-                audioBySong.set(songId, current);
+                audioBySong.set(parsed.songId, current);
               }
             }
             emitAllTracks();

@@ -19,6 +19,7 @@ import {
   mapPlaylistDoc,
   mapSongDoc,
   orderConverter,
+  parseAudioTierDoc,
   reportConverter,
   subscriptionConverter,
   toEpochMs,
@@ -311,5 +312,43 @@ describe('firestore converters', () => {
       mockSnap('pub_2', { name: 'Demo', logo_url: '/assets/logo.png' })
     );
     expect(companyPlaceholder.logoUrl).toBeNull();
+  });
+
+  it('parses all 3 real song_audio_tiers document shapes including Android normal_url/high_url/lossless_url', () => {
+    expect(
+      parseAudioTierDoc('dHRFEReXWFPsXh29uml9', {
+        song_id: 'dHRFEReXWFPsXh29uml9',
+        normal_url: 'https://cdn/normal.mp3',
+        high_url: 'https://cdn/high.mp3',
+        lossless_url: 'https://cdn/lossless.flac',
+      })
+    ).toEqual({
+      songId: 'dHRFEReXWFPsXh29uml9',
+      normal: 'https://cdn/normal.mp3',
+      high: 'https://cdn/high.mp3',
+      lossless: 'https://cdn/lossless.flac',
+    });
+
+    expect(
+      parseAudioTierDoc('song_x__lossless', {
+        song_id: 'song_x',
+        quality_tier: 'lossless',
+        audio_url: 'https://cdn/x.flac',
+      })
+    ).toEqual({
+      songId: 'song_x',
+      lossless: 'https://cdn/x.flac',
+    });
+
+    expect(
+      parseAudioTierDoc('song_y', {
+        normal: 'https://cdn/y128.mp3',
+        high: { audio_url: 'https://cdn/y320.mp3' },
+      })
+    ).toEqual({
+      songId: 'song_y',
+      normal: 'https://cdn/y128.mp3',
+      high: 'https://cdn/y320.mp3',
+    });
   });
 });

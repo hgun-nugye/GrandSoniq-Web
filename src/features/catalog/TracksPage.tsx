@@ -135,7 +135,13 @@ export function TracksPage({
                 ...(t.kind === 'Bài hát' && (t.audio || t.id.startsWith('t'))
                   ? [{ label: 'Nghe thử', onClick: () => void playTrack(t.id, role) }]
                   : []),
-                ...(isOwn || role === 'editor' || role === 'admin'
+                ...((role === 'editor' ||
+                  role === 'admin' ||
+                  (role === 'publisher' && t.publisher === activePublisherId) ||
+                  (role === 'artist' &&
+                    t.artist === activeArtistId &&
+                    !t.publisher &&
+                    (!t.submittedByUid || !activeUserId || t.submittedByUid === activeUserId)))
                   ? [{ label: 'Chỉnh sửa', onClick: () => onEditTrack(t.id) }]
                   : []),
               ]}

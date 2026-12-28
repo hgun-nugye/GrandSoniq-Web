@@ -231,7 +231,14 @@ export function OverviewPage({
           />
           <PerformanceChart role={role} period={period} />
         </div>
-        <ReleaseStrip title="Bản phát hành" items={list} targetPage="releases" onNavigate={(p) => navigate(p)} onInspect={onInspectTrack} />
+        <ReleaseStrip title="Bản phát hành của tôi" items={list} targetPage="releases" onNavigate={(p) => navigate(p)} onInspect={onInspectTrack} />
+        <ReleaseStrip
+          title="Khám phá kho nhạc"
+          items={data.tracks.filter((t) => t.status === 'approved' && t.kind === 'Bài hát').slice(0, 10)}
+          targetPage="top"
+          onNavigate={(p) => navigate(p)}
+          onInspect={onInspectTrack}
+        />
         <SectionBlock
           title="Lượt nghe nổi bật"
           action={

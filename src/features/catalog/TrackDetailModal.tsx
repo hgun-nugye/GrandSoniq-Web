@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { useAuth } from '@/auth/useAuth';
 import { accessSummary } from '@/auth/permissions';
-import { Artwork } from '@/components/Artwork';
-import { DialogModal, InfoList } from '@/components/DialogModal';
+import { Artwork, PlayArt } from '@/components/Artwork';
+import { DialogModal } from '@/components/DialogModal';
 import { Icon } from '@/components/Icons';
-import { StatusTag } from '@/components/StatusTag';
+import { StatusTag, TierPill } from '@/components/StatusTag';
 import { isPlayable } from '@/lib/trend';
 import { useAudio } from '@/lib/useAudio';
 import { useDemoStore } from '@/lib/useDemoStore';
-import { formatDate, formatTime } from '@/lib/format';
+import { formatDate, formatTime, num } from '@/lib/format';
 
 function toYouTubeEmbedUrl(url: string): string | null {
   try {
@@ -41,6 +41,13 @@ function formatLyricsLines(raw: string): Array<{ time: string; text: string }> {
     .filter((entry) => entry.text.length > 0);
 }
 
+const CREDIT_ROLE_META: Record<string, { label: string; tone: '' | 'lime' | 'info' | 'bad' | 'warn' }> = {
+  main: { label: 'Nghệ sĩ chính', tone: 'lime' },
+  featured: { label: 'Hợp tác', tone: '' },
+  composer: { label: 'Nhạc sĩ', tone: '' },
+  producer: { label: 'Nhà sản xuất', tone: '' },
+};
+
 export function TrackDetailModal({
   trackId,
   onClose,
@@ -58,7 +65,7 @@ export function TrackDetailModal({
   const [reportOpen, setReportOpen] = useState(false);
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
-  const [tab, setTab] = useState<'info' | 'video' | 'lyrics'>('info');
+  const [tab, setTab] = useState<'info' | 'songs' | 'video' | 'lyrics'>('info');
 
   const track = trackId ? data.tracks.find((t) => t.id === trackId) : undefined;
   const closeAll = () => {
@@ -188,6 +195,11 @@ export function TrackDetailModal({
 
   const s = accessSummary(role);
   const ownsAsArtist = role === 'artist' && track.artist === activeArtistId;
+  // Nghệ sĩ chỉ được CHỈNH SỬA tác phẩm do chính mình tự phát hành (không có publisher_id quản lý)
+  const isSelfReleasedByArtist =
+    ownsAsArtist &&
+    !track.publisher &&
+    (!track.submittedByUid || !activeUserId || track.submittedByUid === activeUserId);
   const ownsAsPublisher = role === 'publisher' && track.publisher === activePublisherId;
   const canReportToPublisher = ownsAsArtist && Boolean(track.publisher);
   const isOwnEditorWork =
@@ -198,8 +210,9 @@ export function TrackDetailModal({
         (activeArtistId && track.artist === activeArtistId)
     );
   const canEdit =
-    (role === 'admin' || (role === 'editor' && !isOwnEditorWork)) ||
-    ownsAsArtist ||
+    role === 'admin' ||
+    (role === 'editor' && !isOwnEditorWork) ||
+    isSelfReleasedByArtist ||
     ownsAsPublisher;
   const canReview =
     (role === 'admin' || (role === 'editor' && !isOwnEditorWork)) &&
@@ -216,84 +229,136 @@ export function TrackDetailModal({
   const isFav = data.favorites.includes(track.id);
   const canFav = !s.isRestrictedDiscoveryLibrary && !s.isLocked && track.status === 'approved';
 
+  const isStaffMod = role === 'editor' || role === 'admin';
   const hasVideo = Boolean(track.canvasUrl || track.mvUrl);
   const hasLyricsText = Boolean(track.lyrics && track.lyrics.trim());
+  const albumTracks =
+    track.kind === 'Album'
+      ? track.songs
+          .map((sid) => data.tracks.find((x) => x.id === sid))
+          .filter((x): x is NonNullable<typeof x> => Boolean(x))
+      : [];
+  const hasAlbumSongs = track.kind === 'Album' && albumTracks.length > 0;
   const mvEmbedUrl = track.mvUrl ? toYouTubeEmbedUrl(track.mvUrl) : null;
   const lyricsLines = hasLyricsText ? formatLyricsLines(track.lyrics || '') : [];
 
-  const creditLabels =
-    (track.credits || [])
-      .map((c) => {
-      // Credits label with all 4 roles: main, featured, composer, producer
-      const roleLabels: Record<string, string> = {
-        main: 'Nghệ sĩ chính',
-        featured: 'Nghệ sĩ hợp tác',
-        composer: 'Nhạc sĩ',
-        producer: 'Nhà sản xuất',
-      };
-      const nm = data.artists.find((a) => a.id === c.artistId)?.name || (role === 'admin' || role === 'editor' ? c.artistId : 'Nghệ sĩ');
-      const rl = roleLabels[c.role] || 'Nghệ sĩ chính';
-      return `${nm} (${rl})`;
-      })
-      .join(', ') || artistName(track);
+  const creditItems = (track.credits && track.credits.length > 0
+    ? track.credits
+    : track.artist
+      ? [{ artistId: track.artist, role: 'main' as const, position: 0 }]
+      : []
+  ).map((c) => {
+    const artistObj = data.artists.find((a) => a.id === c.artistId);
+    const meta = CREDIT_ROLE_META[c.role] || CREDIT_ROLE_META.main;
+    return {
+      id: `${c.artistId}-${c.role}-${c.position ?? 0}`,
+      artistId: c.artistId,
+      name: artistObj?.name || (isStaffMod ? c.artistId : 'Nghệ sĩ'),
+      roleLabel: meta.label,
+      tone: meta.tone,
+    };
+  });
 
-  const tierLabels = track.audioTiers
-    ? [track.audioTiers.normal ? '128k' : '', track.audioTiers.high ? '320k' : '', track.audioTiers.lossless ? 'FLAC' : '']
-        .filter(Boolean)
-        .join(' / ') || 'Chưa cập nhật'
-    : '128k / 320k';
-
-  const isStaffMod = role === 'editor' || role === 'admin';
-  const showReviewNote =
-    Boolean(track.note) &&
-    (track.status !== 'approved' || isStaffMod);
+  const showReviewNote = Boolean(track.note) && (track.status !== 'approved' || isStaffMod);
   const pubDisplay = track.publisher
     ? isStaffMod
       ? `${companyName(track) || 'Chưa rõ'} (${track.publisher})`
       : companyName(track) || '—'
     : 'Nghệ sĩ tự phát hành';
-  const fields: Array<[string, string]> = [
-    ['Đơn vị phát hành', pubDisplay],
-    ['Người thực hiện', creditLabels],
-    ...(isStaffMod && track.submittedByUid
-      ? ([['Người gửi duyệt', `${data.users.find((u) => u.id === track.submittedByUid)?.name || 'Tài khoản'} (${track.submittedByUid})`]] as Array<[string, string]>)
-      : []),
-    ...(track.kind === 'Bài hát'
-      ? ([['Thời lượng', track.duration && track.duration > 0 ? formatTime(track.duration) : 'Chưa cập nhật']] as Array<[string, string]>)
-      : []),
-    ['Chất lượng âm thanh', tierLabels],
-    [
-      'Nội dung đính kèm',
-      `${track.canvasUrl || track.hasCanvas ? 'Có video Canvas' : 'Chưa có Canvas'} · ${track.mvUrl ? 'Có MV' : 'Chưa có MV'} · ${hasLyricsText || track.hasLyrics ? 'Có lời bài hát' : 'Chưa có lời'}`,
-    ],
-    ['Ngày cập nhật', formatDate(track.created)],
+
+  const submitterName = track.submittedByUid
+    ? data.users.find((u) => u.id === track.submittedByUid)?.name || 'Tài khoản'
+    : '';
+
+  const tierFlags = [
+    { label: '128 kbps', active: Boolean(track.audioTiers?.normal || track.audioUrls?.normal) },
+    { label: '320 kbps', active: Boolean(track.audioTiers?.high || track.audioUrls?.high || (!track.audioTiers && track.audio)) },
+    { label: 'FLAC Lossless', active: Boolean(track.audioTiers?.lossless || track.audioUrls?.lossless) },
   ];
-  if (track.kind === 'Album') {
-    fields.push([
-      'Danh sách bài hát',
-      track.songs.map((sid) => data.tracks.find((x) => x.id === sid)?.name).filter(Boolean).join(', ') || 'Chưa chọn bài',
-    ]);
-  }
-  if (showReviewNote && track.note) fields.push(['Ý kiến kiểm duyệt', track.note]);
+
+  const mediaFlags = [
+    { label: 'Canvas', active: Boolean(track.canvasUrl || track.hasCanvas) },
+    { label: 'MV', active: Boolean(track.mvUrl) },
+    { label: 'Lời LRC', active: Boolean(hasLyricsText || track.hasLyrics) },
+  ];
 
   const activeTab =
-    tab === 'video' && !hasVideo ? 'info' : tab === 'lyrics' && !hasLyricsText ? 'info' : tab;
+    tab === 'songs' && !hasAlbumSongs
+      ? 'info'
+      : tab === 'video' && !hasVideo
+        ? 'info'
+        : tab === 'lyrics' && !hasLyricsText
+          ? 'info'
+          : tab;
+
+  const artistOwnershipHint =
+    role === 'artist'
+      ? isSelfReleasedByArtist
+        ? 'Bài hát do bạn tự phát hành — bạn có thể chỉnh sửa trực tiếp.'
+        : canReportToPublisher
+          ? 'Tác phẩm do nhà phát hành quản lý — bạn có thể nghe thử và gửi yêu cầu chỉnh sửa tới nhà phát hành.'
+          : 'Bạn đang nghe tác phẩm của nghệ sĩ khác (chế độ chỉ đọc).'
+      : '';
 
   return (
     <DialogModal open={!!trackId} title={track.kind} onClose={closeAll}>
-      <div className="detail flex">
-        <Artwork item={track} />
-        <div className="grow">
-          <h2>{track.name}</h2>
-          <p className="sub">
-            {artistName(track)} · {track.genre}
-            {track.isPremium ? ' · PREMIUM' : ''}
-          </p>
-          <StatusTag code={track.status} />
+      {/* Hero Header */}
+      <div className="track-hero">
+        <div className="track-hero-art">
+          <Artwork item={track} />
         </div>
+        <div className="track-hero-body">
+          <div className="track-hero-pills">
+            <StatusTag code={track.status} />
+            <TierPill>{track.genre}</TierPill>
+            {track.isPremium ? <TierPill tone="lime">PREMIUM</TierPill> : null}
+          </div>
+          <h2>{track.name}</h2>
+          <p className="sub">{artistName(track)}</p>
+          <div className="track-stats">
+            {track.kind === 'Bài hát' ? (
+              <span>
+                <Icon name="clock" />
+                {track.duration && track.duration > 0 ? formatTime(track.duration) : 'Chưa rõ'}
+              </span>
+            ) : (
+              <span>
+                <Icon name="disc" />
+                {albumTracks.length} bài hát
+              </span>
+            )}
+            <span>
+              <Icon name="headphones" />
+              {num(track.plays)} lượt nghe
+            </span>
+            <span>
+              <Icon name="calendar" />
+              {formatDate(track.created)}
+            </span>
+          </div>
+        </div>
+        {canListen ? (
+          <button
+            type="button"
+            className="btn primary track-hero-play"
+            id="case-play"
+            aria-label={isPlaying ? 'Tạm dừng' : 'Nghe nhạc'}
+            onClick={() => void playTrack(track.id, role)}
+          >
+            <Icon name={isPlaying ? 'pause' : 'play'} />
+            {isPlaying ? 'Tạm dừng' : 'Phát'}
+          </button>
+        ) : null}
       </div>
 
-      {hasVideo || hasLyricsText ? (
+      {artistOwnershipHint ? (
+        <div className="track-owner-notice">
+          <span>{artistOwnershipHint}</span>
+        </div>
+      ) : null}
+
+      {/* Tabs */}
+      {hasAlbumSongs || hasVideo || hasLyricsText ? (
         <div className="track-tabs" role="tablist" aria-label="Chi tiết bản phát hành">
           <button
             type="button"
@@ -304,6 +369,17 @@ export function TrackDetailModal({
           >
             Thông tin
           </button>
+          {hasAlbumSongs ? (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'songs'}
+              className={activeTab === 'songs' ? 'active' : ''}
+              onClick={() => setTab('songs')}
+            >
+              Danh sách bài ({albumTracks.length})
+            </button>
+          ) : null}
           {hasVideo ? (
             <button
               type="button"
@@ -329,8 +405,102 @@ export function TrackDetailModal({
         </div>
       ) : null}
 
+      {/* Tab Content */}
       {activeTab === 'info' ? (
-        <InfoList rows={fields} />
+        <div className="track-sections">
+          <section className="track-section">
+            <h4>Người thực hiện &amp; Phát hành</h4>
+            <div className="track-kv">
+              <span className="sub">Đơn vị phát hành</span>
+              <b>{pubDisplay}</b>
+            </div>
+            {isStaffMod && track.submittedByUid ? (
+              <div className="track-kv">
+                <span className="sub">Người gửi duyệt</span>
+                <b>
+                  {submitterName} <small className="sub">({track.submittedByUid})</small>
+                </b>
+              </div>
+            ) : null}
+            {isStaffMod ? (
+              <div className="track-kv">
+                <span className="sub">Mã nội bộ</span>
+                <b>{track.id}</b>
+              </div>
+            ) : null}
+            <div className="credit-chip-list">
+              {creditItems.length ? (
+                creditItems.map((c) => (
+                  <div key={c.id} className="credit-chip">
+                    <div className="credit-chip-main">
+                      <b>{c.name}</b>
+                      {isStaffMod ? <small className="sub">{c.artistId}</small> : null}
+                    </div>
+                    <TierPill tone={c.tone}>{c.roleLabel}</TierPill>
+                  </div>
+                ))
+              ) : (
+                <span className="sub">Chưa cập nhật nghệ sĩ.</span>
+              )}
+            </div>
+          </section>
+
+          {track.kind === 'Bài hát' ? (
+            <section className="track-section">
+              <h4>Chất lượng &amp; Nội dung đính kèm</h4>
+              <div className="media-flag-list">
+                {tierFlags.map((f) => (
+                  <span key={f.label} className={`media-flag ${f.active ? 'on' : ''}`}>
+                    {f.active ? <Icon name="check" /> : null}
+                    {f.label}
+                  </span>
+                ))}
+              </div>
+              <div className="media-flag-list">
+                {mediaFlags.map((f) => (
+                  <span key={f.label} className={`media-flag ${f.active ? 'on' : ''}`}>
+                    {f.active ? <Icon name="check" /> : null}
+                    {f.label}
+                  </span>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {showReviewNote || (isStaffMod && track.reviewer) ? (
+            <section className="track-section">
+              <h4>Kiểm duyệt</h4>
+              {isStaffMod && track.reviewer ? (
+                <div className="track-kv">
+                  <span className="sub">Người kiểm duyệt</span>
+                  <b>{track.reviewer}</b>
+                </div>
+              ) : null}
+              {showReviewNote && track.note ? (
+                <div className="track-kv">
+                  <span className="sub">Ý kiến kiểm duyệt</span>
+                  <b>{track.note}</b>
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+        </div>
+      ) : activeTab === 'songs' ? (
+        <div className="album-track-list">
+          {albumTracks.map((st, idx) => (
+            <div key={st.id} className="album-track-row">
+              <span className="album-track-idx">{idx + 1}</span>
+              <PlayArt item={st} role={role} />
+              <div className="grow">
+                <b className="cut">{st.name}</b>
+                <small className="sub cut">{artistName(st)}</small>
+              </div>
+              <small className="sub">
+                {st.duration && st.duration > 0 ? formatTime(st.duration) : '—'}
+              </small>
+            </div>
+          ))}
+        </div>
       ) : activeTab === 'video' ? (
         <div className="track-video-panel">
           {track.mvUrl ? (
@@ -352,15 +522,7 @@ export function TrackDetailModal({
           {track.canvasUrl ? (
             <div className="video-block">
               <h4>Video Canvas</h4>
-              <video
-                className="canvas-preview"
-                controls
-                loop
-                muted
-                playsInline
-                autoPlay
-                src={track.canvasUrl}
-              />
+              <video className="canvas-preview" controls loop muted playsInline autoPlay src={track.canvasUrl} />
             </div>
           ) : null}
         </div>
@@ -375,17 +537,12 @@ export function TrackDetailModal({
         </div>
       )}
 
+      {/* Footer Actions */}
       <div className="modal-actions">
         {isOwnEditorWork && track.status === 'pending' ? (
           <small className="sub" style={{ marginRight: 'auto' }}>
             Không thể tự kiểm duyệt tác phẩm do chính bạn đăng hoặc quản lý.
           </small>
-        ) : null}
-        {canListen ? (
-          <button type="button" className="btn" id="case-play" onClick={() => void playTrack(track.id, role)}>
-            <Icon name={isPlaying ? 'pause' : 'play'} />
-            {isPlaying ? 'Tạm dừng' : 'Nghe nhạc'}
-          </button>
         ) : null}
         {canFav ? (
           <button type="button" className="btn" onClick={() => toggleFavorite(track.id, role)}>

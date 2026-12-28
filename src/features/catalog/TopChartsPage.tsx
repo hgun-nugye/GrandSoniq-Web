@@ -13,6 +13,14 @@ export function TopChartsPage({ onInspectTrack }: { onInspectTrack: (trackId: st
   const { data } = useDemoStore();
   const isListener = isListenerRole(role);
 
+  const chartTracks = useMemo(
+    () =>
+      role === 'publisher'
+        ? data.tracks.filter((t) => t.publisher === activePublisherId)
+        : data.tracks.filter((t) => t.status === 'approved'),
+    [activePublisherId, data.tracks, role]
+  );
+
   const myTracks = useMemo(
     () =>
       data.tracks.filter((t) =>
@@ -37,7 +45,7 @@ export function TopChartsPage({ onInspectTrack }: { onInspectTrack: (trackId: st
           </>
         }
       />
-      <TopSongsCard role={role} period={period} myTracks={myTracks} full onInspect={onInspectTrack} />
+      <TopSongsCard role={role} period={period} myTracks={chartTracks} full onInspect={onInspectTrack} />
     </>
   );
 }
